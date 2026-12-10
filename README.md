@@ -35,11 +35,30 @@ SRA reads ─► FastQC ─► Trimmomatic ─► FastQC ─► HISAT2 (GRCh38) 
 
 ## Results
 
-*Analysis in progress.* Figures (PCA, volcano plot, heatmap, enrichment) and key findings will be added here.
+*Current results use NCBI's processed counts for 6 complete patient pairs (Option A). Results from the full pipeline will be added.*
+
+**Key findings**
+
+- **The response to chemotherapy differs a lot between patients.** Two patients (P3, P5) shift strongly along PC1, which explains 55% of the variance; the others change much less. P3 later relapsed.
+- **40 genes change significantly** after chemotherapy (padj < 0.05, |log2FC| > 1): 28 up, 12 down, out of 17,064 genes tested.
+- **Up after chemotherapy:** metallothioneins (*MT2A*, *MT1L*, *MT1X*), which can bind platinum drugs; the cystine transporter *SLC7A11*; the chemokines *CXCL1/2/3*; and *PLAU*, *TGFB2* and *HMGA2*.
+- **Pathways (Hallmark GSEA):** the strongest enrichment after chemotherapy is in cell-cycle and proliferation programs (E2F targets, G2M checkpoint, MYC targets), followed by TNF-α/NF-κB signalling, mTORC1 and **DNA repair**. This agrees with the original study, which reported higher DNA repair and cell-cycle activity in surviving cells.
+
+| PCA: each line joins one patient's samples | Volcano plot |
+|---|---|
+| ![PCA](results/figures/pca.png) | ![Volcano](results/figures/volcano.png) |
+
+![Hallmark GSEA](results/figures/gsea_hallmark.png)
+
+More figures (heatmap, MA plot, GO enrichment) are in [`results/figures`](results/figures). The full gene table is in [`results/deseq2/DE_post_vs_pre.csv`](results/deseq2/DE_post_vs_pre.csv).
+
+**Limitations.** Six pairs is a small sample and the response is heterogeneous. The cells are primary cultures, not tumour tissue. The changes are associations: they suggest, but do not show, mechanisms of resistance. GO over-representation rests on only 2–3 genes per term and is reported in the tables but not interpreted.
 
 ## How to run
 
 ### Option A: quick start on a laptop (from NCBI counts)
+
+NCBI's processed count table leaves out one sample (GSM7745495, patient 6 after chemotherapy), so this route analyses the **6 complete pairs**. Option B processes all 7 pairs from the raw reads.
 
 ```bash
 conda env create -f envs/analysis.yml

@@ -5,7 +5,7 @@ channels:
   - conda-forge
   - bioconda
 dependencies:
-  - r-base=4.3
+  - r-base=4.5
   - r-tidyverse
   - r-pheatmap
   - r-ggrepel

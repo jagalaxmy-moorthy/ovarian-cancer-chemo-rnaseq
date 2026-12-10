@@ -21,12 +21,18 @@ if (!file.exists(gz)) {
   download.file(url, gz, mode = "wb")
 }
 
-counts <- read_tsv(gz, show_col_types = FALSE)
+counts <- read_tsv(gz, col_types = cols(GeneID = col_character(), .default = col_double()))
 samples <- read_tsv("config/samples.tsv", show_col_types = FALSE)
 
 # Columns are GEO sample IDs (GSM...); rename them to readable sample names.
+# NCBI's processed table does not include every sample (GSM7745495, patient 6
+# after chemotherapy, is absent), so keep only the samples that are present.
 missing <- setdiff(samples$geo, colnames(counts))
-if (length(missing) > 0) stop("GSM IDs missing from count table: ", paste(missing, collapse = ", "))
+if (length(missing) > 0) {
+  warning("Not in NCBI count table, skipped: ",
+          paste(samples$sample[samples$geo %in% missing], collapse = ", "))
+  samples <- samples[!samples$geo %in% missing, ]
+}
 
 counts <- counts[, c("GeneID", samples$geo)]
 colnames(counts) <- c("gene_id", samples$sample)

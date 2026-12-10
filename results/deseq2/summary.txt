@@ -1,0 +1,5 @@
+Count source: ncbi
+Genes tested: 17064
+Significant (padj < 0.05, |shrunken log2FC| > 1): 40
+  Up after chemotherapy: 28
+  Down after chemotherapy: 12

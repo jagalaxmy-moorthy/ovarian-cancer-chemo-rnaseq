@@ -39,8 +39,8 @@ samples <- read_tsv("config/samples.tsv", show_col_types = FALSE) %>%
   column_to_rownames("sample")
 
 if (source_type == "ncbi") {
-  counts <- read_tsv("data/counts/ncbi_counts.tsv", show_col_types = FALSE) %>%
-    mutate(gene_id = as.character(gene_id)) %>%
+  counts <- read_tsv("data/counts/ncbi_counts.tsv",
+                     col_types = cols(gene_id = col_character(), .default = col_double())) %>%
     column_to_rownames("gene_id")
   id_type <- "ENTREZID"
 } else if (source_type == "featurecounts") {
@@ -56,14 +56,24 @@ if (source_type == "ncbi") {
   stop("Unknown count source: ", source_type, " (use 'ncbi' or 'featurecounts')")
 }
 
-counts <- as.matrix(counts[, rownames(samples)])
+# Keep only complete pairs: drop samples missing from the count table and any
+# patient left with a single sample (it adds nothing to a paired comparison).
+samples <- samples[rownames(samples) %in% colnames(counts), , drop = FALSE]
+complete <- names(which(table(samples$patient) == 2))
+dropped <- rownames(samples)[!samples$patient %in% complete]
+if (length(dropped) > 0) message("Dropped (no complete pair): ", paste(dropped, collapse = ", "))
+samples <- droplevels(samples[samples$patient %in% complete, , drop = FALSE])
+message("Analysing ", nlevels(samples$patient), " patient pairs (", nrow(samples), " samples)")
+
+counts <- round(as.matrix(counts[, rownames(samples)]))
 mode(counts) <- "integer"
+min_group <- min(table(samples$condition))
 
 # ---- 2. DESeq2 ---------------------------------------------------------------
 dds <- DESeqDataSetFromMatrix(counts, colData = samples, design = ~ patient + condition)
 
-# Keep genes with at least 10 reads in at least 7 samples (the size of one group)
-keep <- rowSums(counts(dds) >= 10) >= 7
+# Keep genes with at least 10 reads in at least as many samples as the smaller group
+keep <- rowSums(counts(dds) >= 10) >= min_group
 dds <- dds[keep, ]
 message("Genes tested after filtering: ", nrow(dds))
 
