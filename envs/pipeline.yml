@@ -1,0 +1,19 @@
+# Tools for the read-processing pipeline (download -> counts).
+# Create with:  conda env create -f envs/pipeline.yml
+# On an Apple Silicon Mac, some bioconda tools only exist for Intel. Use:
+#   CONDA_SUBDIR=osx-64 conda env create -f envs/pipeline.yml
+name: ovca-rnaseq-pipeline
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11
+  - snakemake-minimal>=8
+  - pandas
+  - sra-tools>=3
+  - fastqc
+  - multiqc
+  - trimmomatic
+  - hisat2
+  - samtools
+  - subread        # provides featureCounts

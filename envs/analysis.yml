@@ -1,0 +1,18 @@
+# R packages for differential expression and enrichment.
+# Create with:  conda env create -f envs/analysis.yml
+name: ovca-rnaseq-analysis
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - r-base=4.3
+  - r-tidyverse
+  - r-pheatmap
+  - r-ggrepel
+  - r-msigdbr
+  - bioconductor-deseq2
+  - bioconductor-apeglm
+  - bioconductor-limma
+  - bioconductor-clusterprofiler
+  - bioconductor-org.hs.eg.db
+  - bioconductor-enrichplot

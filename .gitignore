@@ -1,0 +1,30 @@
+# Large data: never commit reads, alignments or references
+data/
+reference/
+results/aligned/
+*.fastq
+*.fastq.gz
+*.fq.gz
+*.sra
+*.bam
+*.bai
+*.ht2
+*.gtf
+*.rds
+
+# Snakemake and logs
+.snakemake/
+logs/
+
+# Big intermediate tables (keep figures, DE tables and summaries)
+results/counts/
+results/deseq2/vst_counts.csv
+results/qc/fastqc_raw/
+results/qc/fastqc_trimmed/
+results/qc/multiqc_data/
+
+# R / OS clutter
+.Rhistory
+.RData
+.Rproj.user/
+.DS_Store

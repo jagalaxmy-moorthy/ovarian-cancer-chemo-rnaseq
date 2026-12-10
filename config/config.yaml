@@ -1,0 +1,29 @@
+# Pipeline settings. Edit paths here, not in the Snakefile.
+
+samples: config/samples.tsv
+
+# Reference files (GRCh38). See README "Reference files" for download commands.
+reference:
+  # Prefix of the HISAT2 index (files <prefix>.1.ht2 ... <prefix>.8.ht2)
+  hisat2_index: reference/grch38/genome
+  # Gene annotation used by featureCounts. Chromosome names must match the
+  # index (the prebuilt HISAT2 grch38 index uses Ensembl names: 1, 2, ... X).
+  gtf: reference/Homo_sapiens.GRCh38.110.gtf
+
+# Trimmomatic adapter file. With the conda env active this is usually
+# $CONDA_PREFIX/share/trimmomatic/adapters/TruSeq3-PE-2.fa
+adapters: resources/TruSeq3-PE-2.fa
+
+trimmomatic:
+  params: "LEADING:3 TRAILING:3 SLIDINGWINDOW:4:15 MINLEN:36"
+
+featurecounts:
+  # 0 = unstranded, 1 = stranded, 2 = reverse-stranded.
+  # Check with: infer_experiment.py (RSeQC) or by comparing the assignment
+  # rates of -s 0/1/2 on one sample.
+  strandedness: 0
+
+threads:
+  hisat2: 8
+  trimmomatic: 4
+  featurecounts: 8
