@@ -2,7 +2,7 @@
 
 A reproducible, paired bulk RNA-Seq analysis of ovarian cancer cells collected **before and after neoadjuvant platinum-based chemotherapy** from the same 7 patients.
 
-> Based on my B.Tech Biotechnology capstone at the Cancer Institute (WIA), Chennai (2025), originally run in Galaxy. This repository re-implements the analysis as scripted, version-controlled code: a Snakemake pipeline from raw reads to counts, then paired DESeq2 and enrichment analysis in R.
+> I first worked with this dataset in my B.Tech Biotechnology capstone at the Cancer Institute (WIA), Chennai (2025), using Galaxy. This repository is a fresh, independent re-analysis written in 2026 as scripted, version-controlled code: a Snakemake pipeline from raw reads to counts, then paired DESeq2 and enrichment analysis in R. It uses only public data, and the results below come from this code, not from the original thesis.
 
 ## Data
 
