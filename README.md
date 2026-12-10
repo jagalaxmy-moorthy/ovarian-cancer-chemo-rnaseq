@@ -52,6 +52,8 @@ SRA reads ─► FastQC ─► Trimmomatic ─► FastQC ─► HISAT2 (GRCh38) 
 
 More figures (heatmap, MA plot, GO enrichment) are in [`results/figures`](results/figures). The full gene table is in [`results/deseq2/DE_post_vs_pre.csv`](results/deseq2/DE_post_vs_pre.csv).
 
+**Comparison with my 2025 thesis.** My B.Tech analysis combined this dataset with PRJNA1010737 (cancer cells incubated with ascitic fluid from before and after chemotherapy). It used a stricter cut-off (|log2FC| > 2) and Enrichr. It highlighted extracellular-matrix remodelling and EMT genes (*COL11A1*, *POSTN*, *THBS2*, *VCAN*, *FAP*) as up after chemotherapy. This re-analysis of PRJNA1010738 alone, with a paired design and GSEA, instead finds the strongest signal in cell-cycle and DNA-repair programs. The differences in datasets, design and thresholds probably explain much of the gap. Adding PRJNA1010737 to this pipeline is a planned next step.
+
 **Limitations.** Six pairs is a small sample and the response is heterogeneous. The cells are primary cultures, not tumour tissue. The changes are associations: they suggest, but do not show, mechanisms of resistance. GO over-representation rests on only 2–3 genes per term and is reported in the tables but not interpreted.
 
 ## How to run
