@@ -1,0 +1,158 @@
+"""
+RNA-Seq pipeline: SRA download -> QC -> trimming -> alignment -> gene counts.
+
+Run from the repository root:
+    snakemake --cores 8 --use-conda          # full run
+    snakemake -n                             # dry run: list the jobs only
+"""
+
+import pandas as pd
+
+configfile: "config/config.yaml"
+
+SAMPLES = pd.read_csv(config["samples"], sep="\t", dtype=str).set_index("sample", drop=False)
+RUN = SAMPLES["run"].to_dict()
+
+
+rule all:
+    input:
+        "results/counts/featureCounts.txt",
+        "results/qc/multiqc_report.html",
+
+
+# 1. Download paired-end reads from SRA
+rule download_fastq:
+    output:
+        r1=temp("data/raw/{sample}_1.fastq.gz"),
+        r2=temp("data/raw/{sample}_2.fastq.gz"),
+    params:
+        run=lambda wc: RUN[wc.sample],
+        tmp="data/raw/tmp_{sample}",
+    threads: 4
+    log:
+        "logs/download/{sample}.log",
+    shell:
+        """
+        mkdir -p {params.tmp}
+        prefetch {params.run} -O {params.tmp} > {log} 2>&1
+        fasterq-dump {params.tmp}/{params.run} --split-files -e {threads} \
+            -O {params.tmp} >> {log} 2>&1
+        gzip -c {params.tmp}/{params.run}_1.fastq > {output.r1}
+        gzip -c {params.tmp}/{params.run}_2.fastq > {output.r2}
+        rm -rf {params.tmp}
+        """
+
+
+# 2. Quality control of raw reads
+rule fastqc_raw:
+    input:
+        "data/raw/{sample}_{read}.fastq.gz",
+    output:
+        html="results/qc/fastqc_raw/{sample}_{read}_fastqc.html",
+        zip="results/qc/fastqc_raw/{sample}_{read}_fastqc.zip",
+    log:
+        "logs/fastqc_raw/{sample}_{read}.log",
+    shell:
+        "fastqc {input} -o results/qc/fastqc_raw > {log} 2>&1"
+
+
+# 3. Adapter and quality trimming
+rule trimmomatic:
+    input:
+        r1="data/raw/{sample}_1.fastq.gz",
+        r2="data/raw/{sample}_2.fastq.gz",
+    output:
+        r1="data/trimmed/{sample}_1.fastq.gz",
+        r2="data/trimmed/{sample}_2.fastq.gz",
+        u1=temp("data/trimmed/{sample}_1.unpaired.fastq.gz"),
+        u2=temp("data/trimmed/{sample}_2.unpaired.fastq.gz"),
+    params:
+        adapters=config["adapters"],
+        extra=config["trimmomatic"]["params"],
+    threads: config["threads"]["trimmomatic"]
+    log:
+        "logs/trimmomatic/{sample}.log",
+    shell:
+        """
+        trimmomatic PE -threads {threads} {input.r1} {input.r2} \
+            {output.r1} {output.u1} {output.r2} {output.u2} \
+            ILLUMINACLIP:{params.adapters}:2:30:10 {params.extra} > {log} 2>&1
+        """
+
+
+rule fastqc_trimmed:
+    input:
+        "data/trimmed/{sample}_{read}.fastq.gz",
+    output:
+        html="results/qc/fastqc_trimmed/{sample}_{read}_fastqc.html",
+        zip="results/qc/fastqc_trimmed/{sample}_{read}_fastqc.zip",
+    log:
+        "logs/fastqc_trimmed/{sample}_{read}.log",
+    shell:
+        "fastqc {input} -o results/qc/fastqc_trimmed > {log} 2>&1"
+
+
+# 4. Alignment to GRCh38 and sorting
+rule hisat2_align:
+    input:
+        r1="data/trimmed/{sample}_1.fastq.gz",
+        r2="data/trimmed/{sample}_2.fastq.gz",
+    output:
+        bam="results/aligned/{sample}.sorted.bam",
+        bai="results/aligned/{sample}.sorted.bam.bai",
+    params:
+        index=config["reference"]["hisat2_index"],
+    threads: config["threads"]["hisat2"]
+    log:
+        hisat2="logs/hisat2/{sample}.log",
+    shell:
+        """
+        hisat2 -p {threads} -x {params.index} -1 {input.r1} -2 {input.r2} \
+            2> {log.hisat2} \
+          | samtools sort -@ {threads} -o {output.bam} -
+        samtools index {output.bam}
+        """
+
+
+rule samtools_flagstat:
+    input:
+        "results/aligned/{sample}.sorted.bam",
+    output:
+        "results/qc/flagstat/{sample}.flagstat.txt",
+    shell:
+        "samtools flagstat {input} > {output}"
+
+
+# 5. Gene-level counts for all samples in one table
+rule featurecounts:
+    input:
+        bams=expand("results/aligned/{sample}.sorted.bam", sample=SAMPLES.index),
+        gtf=config["reference"]["gtf"],
+    output:
+        counts="results/counts/featureCounts.txt",
+        summary="results/counts/featureCounts.txt.summary",
+    params:
+        strand=config["featurecounts"]["strandedness"],
+    threads: config["threads"]["featurecounts"]
+    log:
+        "logs/featurecounts.log",
+    shell:
+        """
+        featureCounts -T {threads} -p --countReadPairs -s {params.strand} \
+            -a {input.gtf} -o {output.counts} {input.bams} > {log} 2>&1
+        """
+
+
+# 6. One QC report across all steps
+rule multiqc:
+    input:
+        expand("results/qc/fastqc_raw/{sample}_{read}_fastqc.zip", sample=SAMPLES.index, read=["1", "2"]),
+        expand("results/qc/fastqc_trimmed/{sample}_{read}_fastqc.zip", sample=SAMPLES.index, read=["1", "2"]),
+        expand("results/qc/flagstat/{sample}.flagstat.txt", sample=SAMPLES.index),
+        "results/counts/featureCounts.txt.summary",
+    output:
+        "results/qc/multiqc_report.html",
+    log:
+        "logs/multiqc.log",
+    shell:
+        "multiqc results/qc logs results/counts -o results/qc -f > {log} 2>&1"
